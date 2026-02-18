@@ -1,0 +1,92 @@
+#Persistent
+#SingleInstance Force
+CoordMode, Pixel, Screen
+CoordMode, Mouse, Screen
+SetBatchLines, -1
+
+; =========================
+; ====== CONFIG AREA ======
+; =========================
+
+; --- RARITY COLOR LOCATION ---
+rarityX := 1000   ; <-- PUT YOUR RARITY X HERE
+rarityY := 900    ; <-- PUT YOUR RARITY Y HERE
+
+; --- CANCEL BUTTON LOCATION ---
+cancelX := 1100   ; <-- PUT YOUR CANCEL BUTTON X HERE
+cancelY := 950    ; <-- PUT YOUR CANCEL BUTTON Y HERE
+
+; --- SETTINGS ---
+tolerance := 40        ; increase if red detection misses
+scanDuration := 2000   ; how long to scan for red (ms)
+holdCatchTime := 1500  ; how long to hold if red found
+postCatchDelay := 800  ; delay after successful catch
+retryDelay := 400      ; delay after cancel
+
+running := false
+
+; =========================
+; ===== START (F2) ========
+; =========================
+F2::
+running := true
+while (running)
+{
+    ; Start fishing (hold mouse down)
+    Click down
+    
+    startTime := A_TickCount
+    foundRed := false
+    
+    ; Scan during fade-in window
+    while (A_TickCount - startTime < scanDuration)
+    {
+        PixelGetColor, currentColor, %rarityX%, %rarityY%, RGB
+        
+        if (IsRed(currentColor))
+        {
+            foundRed := true
+            break
+        }
+        
+        Sleep, 30
+    }
+    
+    if (foundRed)
+    {
+        ; Good catch
+        Sleep, holdCatchTime
+        Click up
+        Sleep, postCatchDelay
+    }
+    else
+    {
+        ; Not red - cancel
+        Click up
+        Sleep, 100
+        Click, %cancelX%, %cancelY%
+        Sleep, retryDelay
+    }
+}
+return
+
+; =========================
+; ===== STOP (F3) =========
+; =========================
+F3::
+running := false
+return
+
+; =========================
+; ===== COLOR CHECK =======
+; =========================
+IsRed(color)
+{
+    global tolerance
+    
+    r := (color >> 16) & 0xFF
+    g := (color >> 8) & 0xFF
+    b := color & 0xFF
+    
+    return (r > 170 && g < tolerance && b < tolerance)
+}
